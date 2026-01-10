@@ -1,33 +1,105 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { memo, useState } from "react";
+
+interface Memo {
+  id: number,
+  content: string,
+  date: string
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [val, setVal] = useState<string>('');
+
+  const [memos, setMemos] = useState<Memo[]>([
+    // {
+    //   id: 1,
+    //   content: "ここにメモの内容",
+    //   date: "2026/01/10",
+    // },
+    // {
+    //   id: 2,
+    //   content: "ここにメモの内容",
+    //   date: "2026/01/11",
+    // },
+  ]);
+  const addMemo = (val: string): void => {
+    const newMemo = [...memos, {
+      id: Math.max(...memos.map(m => m.id), 0) + 1,
+      content: val,
+      date: new Date().toLocaleDateString('ja-jp')
+    }];
+    // console.log(newMemo);
+    setMemos(newMemo);
+    setVal('');
+  }
+
+  const deleteMemo = (id: number) => {
+    const filterMemo = memos.filter((memo) => memo.id !== id)
+    console.log("id:" + id + "delete");
+    console.log(filterMemo);
+    setMemos(filterMemo);
+  }
+
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingContent, setEditingContent] = useState<string>('');
+
+  const editingMemo = (id: number) => {
+    setEditingId(id);
+
+    const memoToEdit = memos.find(memo => memo.id === id);
+    console.log(memoToEdit);
+    if (memoToEdit) {
+      setEditingContent(memoToEdit.content);
+    }
+  }
+
+  const updateMemo = (id: number) => {
+    const updateMemos = memos.map(memo => {
+      if (memo.id === id) {
+        return {
+          ...memo,
+          content: editingContent
+        };
+      }
+      return memo;
+    })
+    setMemos(updateMemos);
+    setEditingId(null);
+    setEditingContent('');
+  }
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
+      <h1>Simple Memo App</h1>
+      <input
+        type="text"
+        placeholder="新しいメモを入力..."
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+      />
+      <button onClick={() => addMemo(val)}>メモを追加</button>
+
+      {memos.map((memo) => {
+        return (
+          <div key={memo.id}>
+            <p>{memo.date}</p>
+            {editingId === memo.id ?
+              <>
+                <input
+                  type="text"
+                  value={editingContent}
+                  onChange={(e) => setEditingContent(e.target.value)}
+                />
+                <button onClick={() => updateMemo(editingId)}>更新する</button>
+              </> :
+              <>
+                <p>{memo.content}</p>
+                <button onClick={() => editingMemo(memo.id)}>編集する</button>
+                <button onClick={() => deleteMemo(memo.id)}>削除する</button>
+              </>
+            }
+          </div>
+        )
+      })}
     </>
   )
 }
